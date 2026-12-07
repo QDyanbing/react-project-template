@@ -1,6 +1,7 @@
 declare namespace API {
   interface PermissionSetParams {
     name: string;
+    description?: string;
     parentCode?: string;
   }
 
@@ -13,6 +14,7 @@ declare namespace API {
   interface Permission {
     code: string;
     name: string;
+    description?: string;
     parent?: Permission;
     children?: Permission[];
     creator?: User;

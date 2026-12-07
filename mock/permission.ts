@@ -5,29 +5,46 @@ import { authorize, createError, createSuccess } from './utils';
 
 const createNotFound = () => createError('权限不存在', 404);
 
-const getPermissionGroups = () => {
-  const childrenByParent = new Map<string, typeof permissions>();
+const getPermissionTree = (toNode: typeof getPermissionData, keyword?: string) => {
+  const childrenByParent = new Map<string | undefined, typeof permissions>();
   for (const permission of permissions) {
-    if (!permission.parentCode) continue;
     const siblings = childrenByParent.get(permission.parentCode);
     if (siblings) siblings.push(permission);
     else childrenByParent.set(permission.parentCode, [permission]);
   }
-  return permissions
-    .filter((permission) => !permission.parentCode)
-    .map((root) => ({ root, children: childrenByParent.get(root.code) ?? [] }));
+
+  const getChildren = (parentCode: string | undefined, search?: string): API.Permission[] => {
+    const nodes: API.Permission[] = [];
+    for (const permission of childrenByParent.get(parentCode) ?? []) {
+      const matches =
+        !search ||
+        permission.code.toLowerCase().includes(search) ||
+        permission.name.toLowerCase().includes(search);
+      const children = getChildren(permission.code, matches ? undefined : search);
+      if (!matches && !children.length) continue;
+
+      const node = toNode(permission);
+      if (children.length) node.children = children;
+      nodes.push(node);
+    }
+    return nodes;
+  };
+
+  return getChildren(undefined, keyword);
 };
 
 const validatePermission = (code: string, data: API.PermissionSetParams) => {
   if (!data.name?.trim()) return createError('请输入权限名称');
   if (data.parentCode === undefined) return;
 
-  const parent = permissions.find((permission) => permission.code === data.parentCode);
-  if (!parent || parent.parentCode || parent.code === code) {
-    return createError('请选择有效的一级权限作为上级权限');
-  }
-  if (permissions.some((permission) => permission.parentCode === code)) {
-    return createError('请先移出该权限下的二级权限');
+  const parents = new Map(
+    permissions.map((permission) => [permission.code, permission.parentCode]),
+  );
+  if (!parents.has(data.parentCode)) return createError('上级权限不存在');
+  let parentCode: string | undefined = data.parentCode;
+  while (parentCode !== undefined) {
+    if (parentCode === code) return createError('上级权限不能是当前权限或其子孙权限');
+    parentCode = parents.get(parentCode);
   }
 };
 
@@ -95,7 +112,7 @@ export default [
       const index = permissions.findIndex((permission) => permission.code === code);
       if (!code || index < 0) return createNotFound();
       if (permissions.some(({ parentCode }) => parentCode === code)) {
-        return createError('请先移出该权限下的二级权限');
+        return createError('请先移出该权限下的子权限');
       }
       if (roles.some(({ permissionCodes }) => permissionCodes.includes(code))) {
         return createError('权限仍被角色使用，无法删除');
@@ -126,23 +143,8 @@ export default [
         });
       }
 
-      const matchesKeyword = (permission: API.Permission) =>
-        !keyword ||
-        permission.code.toLowerCase().includes(keyword) ||
-        permission.name.toLowerCase().includes(keyword);
-      const groups = getPermissionGroups().flatMap(({ root, children }) => {
-        const rootMatches = matchesKeyword(root);
-        const matchedChildren = rootMatches ? children : children.filter(matchesKeyword);
-        if (!rootMatches && !matchedChildren.length) return [];
-        return [{ root, children: matchedChildren }];
-      });
-      const list = groups.slice(start, start + pageSize).map(({ root, children }) => {
-        const row = getPermissionData(root);
-        if (children.length) row.children = children.map(getPermissionData);
-        return row;
-      });
-
-      return createSuccess({ list, total: groups.length });
+      const roots = getPermissionTree(getPermissionData, keyword);
+      return createSuccess({ list: roots.slice(start, start + pageSize), total: roots.length });
     },
   },
   {
@@ -158,11 +160,7 @@ export default [
       if (!authorization.authorized) return authorization.response;
       await delay(200);
 
-      const options = getPermissionGroups().map(({ root, children }) => ({
-        code: root.code,
-        name: root.name,
-        children: children.map(({ code, name }) => ({ code, name })),
-      }));
+      const options = getPermissionTree(({ code, name }) => ({ code, name }));
       return createSuccess(options);
     },
   },

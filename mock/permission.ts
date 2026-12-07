@@ -130,18 +130,10 @@ export default [
       if (!authorization.authorized) return authorization.response;
       await delay(300);
 
-      const code = url.searchParams.get('code');
       const keyword = url.searchParams.get('keyword')?.trim().toLowerCase();
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
       const start = (pageNum - 1) * pageSize;
-      if (code !== null) {
-        const matched = permissions.filter((permission) => permission.code === code);
-        return createSuccess({
-          list: matched.slice(start, start + pageSize).map(getPermissionData),
-          total: matched.length,
-        });
-      }
 
       const roots = getPermissionTree(getPermissionData, keyword);
       return createSuccess({ list: roots.slice(start, start + pageSize), total: roots.length });

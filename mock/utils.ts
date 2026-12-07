@@ -72,7 +72,6 @@ export const authorize = (
       .flatMap(({ permissionCodes }) => permissionCodes);
 
     if (
-      !permissionCodes.includes('*') &&
       !requiredPermissions.some((requiredPermission) =>
         permissionCodes.includes(requiredPermission),
       )

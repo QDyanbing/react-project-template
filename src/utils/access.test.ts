@@ -7,10 +7,8 @@ describe('权限判断', () => {
     expect(hasPermission([], [])).toBe(true);
   });
 
-  test('通配权限允许访问全部受限功能', () => {
-    expect(hasPermission([{ code: '*', name: '全部权限' }], ['user:delete', 'role:modify'])).toBe(
-      true,
-    );
+  test('历史通配编码不能代替具体的授权编码', () => {
+    expect(hasPermission([{ code: '*', name: '历史权限' }], ['user:delete'])).toBe(false);
   });
 
   test('必须同时拥有声明的全部权限', () => {

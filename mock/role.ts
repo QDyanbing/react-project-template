@@ -12,9 +12,7 @@ const hasDuplicate = (data: API.RoleSetParams, uuid?: string) =>
   );
 
 const hasInvalidPermission = (permissionCodes: string[]) =>
-  permissionCodes.some(
-    (code) => code !== '*' && !permissions.some((permission) => permission.code === code),
-  );
+  permissionCodes.some((code) => !permissions.some((permission) => permission.code === code));
 
 export default [
   {

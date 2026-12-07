@@ -74,7 +74,7 @@ test('Case 1.3：登录成功后加载当前用户、角色和权限', async ({ 
   expect(result.data.permissions.length).toBeGreaterThan(0);
   await expect(page.getByRole('button', { name: result.data.name })).toBeVisible();
   await expect(page.getByText('超级管理员', { exact: true })).toBeVisible();
-  await expect(page.getByText('全部权限 (*)', { exact: true })).toBeVisible();
+  await expect(page.getByText('查看权限 (permission:view)', { exact: true })).toBeVisible();
 });
 
 test('Case 1.11：被禁用账号无法登录', async ({ page }) => {

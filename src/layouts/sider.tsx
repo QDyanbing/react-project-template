@@ -3,6 +3,7 @@ import { hasPermission } from '@/utils/access';
 import { onHistoryChange } from '@/utils/history';
 import { getStorage, setStorage } from '@/utils/storage';
 import {
+  KeyOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   SafetyCertificateOutlined,
@@ -29,6 +30,12 @@ export default () => {
   );
 
   const items = [
+    {
+      key: '/permissions',
+      icon: <KeyOutlined />,
+      label: t('permissionManagement'),
+      requiredPermissions: ['permission:view'],
+    },
     {
       key: '/roles',
       icon: <SafetyCertificateOutlined />,

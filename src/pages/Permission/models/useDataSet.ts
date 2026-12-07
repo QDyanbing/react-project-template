@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import usePage from './usePage';
 
 interface Store {
   open: boolean;
@@ -23,6 +24,10 @@ export default create<Store>((set) => {
   const onClose = () => {
     set({ open: false, data: undefined });
   };
+
+  usePage.subscribe(({ ready }) => {
+    if (!ready) onClose();
+  });
 
   return {
     open,

@@ -5,6 +5,19 @@ import { authorize, createError, createSuccess } from './utils';
 
 const createNotFound = () => createError('权限不存在', 404);
 
+const getPermissionGroups = () => {
+  const childrenByParent = new Map<string, typeof permissions>();
+  for (const permission of permissions) {
+    if (!permission.parentCode) continue;
+    const siblings = childrenByParent.get(permission.parentCode);
+    if (siblings) siblings.push(permission);
+    else childrenByParent.set(permission.parentCode, [permission]);
+  }
+  return permissions
+    .filter((permission) => !permission.parentCode)
+    .map((root) => ({ root, children: childrenByParent.get(root.code) ?? [] }));
+};
+
 const validatePermission = (code: string, data: API.PermissionSetParams) => {
   if (!data.name?.trim()) return createError('请输入权限名称');
   if (data.parentCode === undefined) return;
@@ -113,21 +126,11 @@ export default [
         });
       }
 
-      const childrenByParent = new Map<string, typeof permissions>();
-      const roots = permissions.filter((permission) => !permission.parentCode);
-      for (const permission of permissions) {
-        if (!permission.parentCode) continue;
-        const siblings = childrenByParent.get(permission.parentCode);
-        if (siblings) siblings.push(permission);
-        else childrenByParent.set(permission.parentCode, [permission]);
-      }
-
       const matchesKeyword = (permission: API.Permission) =>
         !keyword ||
         permission.code.toLowerCase().includes(keyword) ||
         permission.name.toLowerCase().includes(keyword);
-      const groups = roots.flatMap((root) => {
-        const children = childrenByParent.get(root.code) ?? [];
+      const groups = getPermissionGroups().flatMap(({ root, children }) => {
         const rootMatches = matchesKeyword(root);
         const matchedChildren = rootMatches ? children : children.filter(matchesKeyword);
         if (!rootMatches && !matchedChildren.length) return [];
@@ -155,7 +158,12 @@ export default [
       if (!authorization.authorized) return authorization.response;
       await delay(200);
 
-      return createSuccess(permissions.map(getPermissionData));
+      const options = getPermissionGroups().map(({ root, children }) => ({
+        code: root.code,
+        name: root.name,
+        children: children.map(({ code, name }) => ({ code, name })),
+      }));
+      return createSuccess(options);
     },
   },
 ] satisfies MockRoute[];

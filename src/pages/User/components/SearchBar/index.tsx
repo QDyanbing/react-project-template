@@ -3,9 +3,9 @@ import { Button, Flex, Input, Select } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 import Permission from '@/components/Permission';
+import styles from '@/theme/searchBar.module.less';
 import { onHistoryChange } from '@/utils/history';
 import usePage from '../../models/usePage';
-import styles from './index.module.less';
 
 export default () => {
   const { params, onSearch, onStatusChange } = usePage();
@@ -20,7 +20,7 @@ export default () => {
           enterButton
           defaultValue={params.keyword}
           placeholder={t('search.keyword')}
-          className={styles.search}
+          className={styles.item}
           onSearch={onSearch}
         />
         <Select

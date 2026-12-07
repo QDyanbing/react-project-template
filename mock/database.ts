@@ -9,15 +9,15 @@ export interface MockRole extends API.RoleSetParams {
 }
 
 export const permissions: API.Permission[] = [
-  { code: '*', name: '全部权限', description: '自动拥有当前及后续新增的全部权限' },
-  { code: 'user:view', name: '查看用户', description: '查看用户列表和详情' },
+  { code: '*', name: '全部权限' },
+  { code: 'user:view', name: '查看用户' },
   { code: 'user:create', name: '新增用户' },
   { code: 'user:modify', name: '修改用户' },
   { code: 'user:delete', name: '删除用户' },
   { code: 'user:enable', name: '启用用户' },
   { code: 'user:disable', name: '禁用用户' },
   { code: 'user:reset-password', name: '重置用户密码' },
-  { code: 'role:view', name: '查看角色', description: '查看角色列表和详情' },
+  { code: 'role:view', name: '查看角色' },
   { code: 'role:create', name: '新增角色' },
   { code: 'role:modify', name: '修改角色' },
   { code: 'role:delete', name: '删除角色' },

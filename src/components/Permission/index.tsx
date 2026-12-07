@@ -18,7 +18,7 @@ interface Props extends Omit<ChildProps, 'disabled'> {
 export default ({ permissions, children, className, ...props }: Props) => {
   const { data } = useCurrentUser();
 
-  const { t } = useTranslation('permission');
+  const { t } = useTranslation('permissionGuard');
 
   const requiredPermissions = Array.isArray(permissions) ? permissions : [permissions];
   const disabled = !hasPermission(data?.permissions ?? [], requiredPermissions);

@@ -14,7 +14,7 @@ test.describe('个人中心', () => {
     await expect(page.getByText('admin@example.com', { exact: true })).toBeVisible();
     await expect(page.getByText('13800000000', { exact: true })).toBeVisible();
     await expect(page.getByText('超级管理员', { exact: true })).toBeVisible();
-    await expect(page.getByText('全部权限 (*)', { exact: true })).toBeVisible();
+    await expect(page.getByText('查看权限 (permission:view)', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '修改账号信息' })).toBeVisible();
   });
 

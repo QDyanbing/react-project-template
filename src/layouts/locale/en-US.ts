@@ -5,6 +5,7 @@ export default {
     brand: 'React Project Template',
     userManagement: 'Users',
     roleManagement: 'Roles',
+    permissionManagement: 'Permissions',
     collapseMenu: 'Collapse menu',
     expandMenu: 'Expand menu',
     administrator: 'Administrator',

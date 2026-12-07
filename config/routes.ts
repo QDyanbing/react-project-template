@@ -71,6 +71,11 @@ export const router = [
         permissions: ['role:view', 'role:modify'],
       },
       {
+        path: '/permissions',
+        component: () => import('@/pages/Permission'),
+        permissions: ['permission:view'],
+      },
+      {
         path: '$',
         redirect: '/404',
       },

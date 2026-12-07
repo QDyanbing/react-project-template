@@ -1,6 +1,6 @@
 export default {
   language: 'en-US',
-  namespace: 'permission',
+  namespace: 'permissionGuard',
   resources: {
     denied: 'No permission',
   },

@@ -1,6 +1,6 @@
 export default {
   language: 'zh-CN',
-  namespace: 'permission',
+  namespace: 'permissionGuard',
   resources: {
     denied: '暂无权限',
   },

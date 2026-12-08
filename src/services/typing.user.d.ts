@@ -3,11 +3,13 @@ declare namespace API {
     name: string;
     email?: string;
     phone?: string;
+    departmentUuid: string;
     roleUuids: string[];
   }
 
   interface UserParams {
     keyword?: string;
+    departmentUuid?: string;
     status?: 'enabled' | 'disabled';
     pageNum: number;
     pageSize: number;
@@ -19,6 +21,7 @@ declare namespace API {
     name: string;
     email?: string;
     phone?: string;
+    department: Department[];
     roles: Role[];
     status: 'enabled' | 'disabled';
     gmtCreate: string;

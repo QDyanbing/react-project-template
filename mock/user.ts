@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { MockContext, MockRoute } from '../plugins/mock';
-import { getUserData, roles, users } from './database';
+import { departments, getDepartmentUuids, getUserData, roles, users } from './database';
 import { authorize, createError, createSuccess } from './utils';
 
 const createNotFound = () => createError('用户不存在', 404);
@@ -53,6 +53,9 @@ export default [
       if (!authorization.authorized) return authorization.response;
       await delay(300);
 
+      if (!departments.some(({ uuid }) => uuid === body.departmentUuid)) {
+        return createError('选择的部门不存在');
+      }
       if (hasInvalidRole(body.roleUuids)) return createError('选择的角色不存在');
 
       const userId = createUserId();
@@ -79,6 +82,9 @@ export default [
       await delay(300);
 
       if (!user) return createNotFound();
+      if (!departments.some(({ uuid }) => uuid === body.departmentUuid)) {
+        return createError('选择的部门不存在');
+      }
       if (hasInvalidRole(body.roleUuids)) return createError('选择的角色不存在');
 
       Object.assign(user, body);
@@ -149,6 +155,10 @@ export default [
       if (!authorization.authorized) return authorization.response;
       const keyword = url.searchParams.get('keyword')?.trim().toLowerCase();
       const status = url.searchParams.get('status');
+      const departmentUuid = url.searchParams.get('departmentUuid');
+      const departmentUuids = departmentUuid
+        ? new Set(getDepartmentUuids(departmentUuid))
+        : undefined;
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
       const filteredUsers = users.filter((user) => {
@@ -157,7 +167,11 @@ export default [
           : true;
         const matchedStatus = status ? user.status === status : true;
 
-        return matchedKeyword && matchedStatus;
+        return (
+          matchedKeyword &&
+          matchedStatus &&
+          (!departmentUuids || departmentUuids.has(user.departmentUuid))
+        );
       });
       const start = (pageNum - 1) * pageSize;
       await delay(300);

@@ -1,5 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { appendFile, readFile, rm } from 'node:fs/promises';
+import { getDepartment } from '../department/data';
 import { AUTH_DIRECTORY, getAuthorization } from '../helpers/session';
 
 const USER_FILE = `${AUTH_DIRECTORY}/users`;
@@ -27,6 +28,7 @@ export const getUsers = async (page: Page, data: API.UserParams) => {
     pageSize: String(data.pageSize),
   });
   if (data.keyword !== undefined) params.set('keyword', data.keyword);
+  if (data.departmentUuid !== undefined) params.set('departmentUuid', data.departmentUuid);
   if (data.status !== undefined) params.set('status', data.status);
 
   const response = await page.request.get('/api/user', { headers, params });
@@ -46,11 +48,20 @@ export const getUser = async (page: Page, name: string) => {
   return user;
 };
 
-export const createUser = async (page: Page, data: API.UserSetParams) => {
+export const createUser = async (
+  page: Page,
+  data: Omit<API.UserSetParams, 'departmentUuid'> & { departmentUuid?: string },
+) => {
   await registerUser(data.name);
 
   const headers = await getAuthorization(page);
-  const response = await page.request.post('/api/user', { headers, data });
+  const response = await page.request.post('/api/user', {
+    headers,
+    data: {
+      ...data,
+      departmentUuid: data.departmentUuid ?? (await getDepartment(page, '管理部')).uuid,
+    },
+  });
   const result: API.Result<{ password: string }> = await response.json();
 
   if (!response.ok() || !result.success || !result.data.password) {

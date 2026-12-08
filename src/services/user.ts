@@ -1,7 +1,7 @@
 import Request from '@/utils/request';
 
 /**
- * 创建用户、分配角色并返回初始密码。
+ * 创建用户、绑定部门、分配角色并返回初始密码。
  *
  * 权限：`user:create`。
  */
@@ -9,7 +9,7 @@ export const setCreate = (data: API.UserSetParams) =>
   Request.post<API.UserSetParams, { password: string }>(`/api/user`, data);
 
 /**
- * 修改指定用户的资料和角色。
+ * 修改指定用户的资料、所属部门和角色。
  *
  * 权限：`user:modify`。
  */

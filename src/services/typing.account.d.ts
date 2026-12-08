@@ -21,6 +21,7 @@ declare namespace API {
     name: string;
     email?: string;
     phone?: string;
+    department: Department[];
     roles: Role[];
     permissions: Permission[];
   }

@@ -39,7 +39,7 @@ export const getSearch = (data: API.PermissionParams) =>
   Request.get<API.PermissionParams, API.PageResult<API.Permission>>(`/api/permission`, data);
 
 /**
- * 获取角色授权和权限表单可选择的权限（含上级权限）。
+ * 获取权限选项树，节点包含 code、name，子权限放在 children 中。
  *
  * 权限：`role:create`、`role:modify`、`permission:create` 或 `permission:modify`。
  */

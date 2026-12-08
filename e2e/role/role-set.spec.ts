@@ -45,7 +45,9 @@ test.describe('角色新增', () => {
 
     expect(response.ok()).toBeTruthy();
     expect(result.success).toBeTruthy();
-    expect(result.data.length).toBeGreaterThan(0);
+    const userGroup = result.data.find(({ code }) => code === 'user');
+    expect(userGroup?.children).toContainEqual({ code: 'user:view', name: '查看用户' });
+    expect(result.data.some(({ code }) => code === 'user:view')).toBe(false);
 
     await page.getByLabel('权限标识').click();
 
@@ -53,7 +55,7 @@ test.describe('角色新增', () => {
     await expect(page.getByText('查看角色', { exact: true })).toBeVisible();
   });
 
-  test('Case 2.3：新增角色并配置权限成功', async ({ page }) => {
+  test('Case 2.3：新增角色时按分类全选，只提交勾选的二级权限', async ({ page }) => {
     const name = `测试角色-${Date.now()}`;
     const description = '通过浏览器功能测试创建';
 
@@ -62,8 +64,9 @@ test.describe('角色新增', () => {
     await page.getByLabel('角色名称').fill(name);
     await page.getByLabel('角色描述').fill(description);
     await page.getByLabel('权限标识').click();
-    await page.getByText('查看用户', { exact: true }).click();
-    await page.getByText('查看角色', { exact: true }).click();
+    const tree = page.getByRole('tree');
+    await tree.getByText('用户管理', { exact: true }).click();
+    await tree.getByText('删除用户', { exact: true }).click();
     await page.keyboard.press('Escape');
 
     const responsePromise = page.waitForResponse(
@@ -79,11 +82,17 @@ test.describe('角色新增', () => {
     expect(response.ok()).toBeTruthy();
     expect(result.success).toBeTruthy();
     expect(result.data).toBeTruthy();
-    expect(response.request().postDataJSON()).toEqual({
-      name,
-      description,
-      permissionCodes: ['user:view', 'role:view'],
-    });
+    const body: API.RoleSetParams = response.request().postDataJSON();
+    expect(body.name).toBe(name);
+    expect(body.description).toBe(description);
+    expect(body.permissionCodes.sort()).toEqual([
+      'user:create',
+      'user:disable',
+      'user:enable',
+      'user:modify',
+      'user:reset-password',
+      'user:view',
+    ]);
     await expect(page.getByText('角色创建成功')).toBeVisible();
     await expect(page).toHaveURL('/roles');
   });

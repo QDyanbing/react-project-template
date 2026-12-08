@@ -19,6 +19,11 @@ const ACTION_COLUMN_WIDTH = {
   'en-US': 116,
 };
 
+const getExpandedKeys = (permissions: API.Permission[]): string[] =>
+  permissions.flatMap(({ code, children }) =>
+    children?.length ? [code, ...getExpandedKeys(children)] : [],
+  );
+
 export default () => {
   const { mount, unmount, params, onPaginationChange } = usePage();
   const { loading, data, total } = useData();
@@ -32,22 +37,31 @@ export default () => {
     params: API.PermissionParams;
     keys: readonly Key[];
   }>();
-  const searchExpandedKeys = params.keyword?.trim() ? data.map(({ code }) => code) : [];
+  const searchExpandedKeys = params.keyword?.trim() ? getExpandedKeys(data) : [];
   const expandedRowKeys = expansion?.params === params ? expansion.keys : searchExpandedKeys;
 
   const columns = [
     {
       title: t('column.name'),
       dataIndex: 'name',
-      render: (name: string, { parent }: API.Permission) =>
-        parent ? (
+      render: (name: string, { parent }: API.Permission) => {
+        if (!parent) return <Typography.Text strong>{name}</Typography.Text>;
+
+        const ancestors: API.Permission[] = [];
+        for (let node: API.Permission | undefined = parent; node; node = node.parent) {
+          ancestors.push(node);
+        }
+        return (
           <Space size="small" separator={<RightOutlined />}>
-            <Typography.Text type="secondary">{parent.name}</Typography.Text>
+            {ancestors.reverse().map((ancestor) => (
+              <Typography.Text key={ancestor.code} type="secondary">
+                {ancestor.name}
+              </Typography.Text>
+            ))}
             <Typography.Text>{name}</Typography.Text>
           </Space>
-        ) : (
-          <Typography.Text strong>{name}</Typography.Text>
-        ),
+        );
+      },
     },
     { title: t('column.code'), dataIndex: 'code' },
     {

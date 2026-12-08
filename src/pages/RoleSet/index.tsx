@@ -1,6 +1,6 @@
 import useUrlState from '@/hooks/useUrlState';
 import { onHistoryBack } from '@/utils/history';
-import { Button, Flex, Form, Input, Select, Spin } from 'antd';
+import { Button, Flex, Form, Input, Spin, TreeSelect } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import useCreate from './hooks/useCreate';
@@ -85,11 +85,14 @@ export default () => {
           label={t('permissions')}
           rules={[{ required: true, message: t('required') }]}
         >
-          <Select
+          <TreeSelect
             labelInValue
-            mode="multiple"
-            fieldNames={{ label: 'name', value: 'code' }}
-            options={permissions}
+            treeCheckable
+            treeDefaultExpandAll
+            showCheckedStrategy={TreeSelect.SHOW_CHILD}
+            showSearch={{ treeNodeFilterProp: 'name' }}
+            fieldNames={{ value: 'code', label: 'name', children: 'children' }}
+            treeData={permissions}
             placeholder={t('permissionsPlaceholder')}
           />
         </Form.Item>

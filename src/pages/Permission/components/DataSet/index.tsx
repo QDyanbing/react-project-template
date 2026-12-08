@@ -1,4 +1,4 @@
-import { Form, Input, Modal, Select } from 'antd';
+import { Cascader, Form, Input, Modal } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import useCreate from '../../hooks/useCreate';
@@ -10,7 +10,7 @@ interface FormValues {
   code: string;
   name: string;
   description?: string;
-  parent?: { value: string; label: string };
+  parentPath?: string[];
 }
 
 export default () => {
@@ -26,8 +26,8 @@ export default () => {
 
   const isSaving = createLoading || modifyLoading;
 
-  const onFinish = async ({ code, name, description, parent }: FormValues) => {
-    const params = { name, description, parentCode: parent?.value };
+  const onFinish = async ({ code, name, description, parentPath }: FormValues) => {
+    const params = { name, description, parentCode: parentPath?.at(-1) };
     if (data) {
       await onModify(params);
     } else {
@@ -38,11 +38,15 @@ export default () => {
   useEffect(() => {
     if (data) {
       const { code, name, description, parent } = data;
+      const parentPath: string[] = [];
+      for (let node = parent; node; node = node.parent) {
+        parentPath.push(node.code);
+      }
       form.setFieldsValue({
         code,
         name,
         description,
-        parent: parent && { value: parent.code, label: parent.name },
+        parentPath: parentPath.reverse(),
       });
     } else {
       form.resetFields();
@@ -80,11 +84,12 @@ export default () => {
         <Form.Item name="description" label={t('form.description')}>
           <Input.TextArea placeholder={t('form.descriptionPlaceholder')} />
         </Form.Item>
-        <Form.Item name="parent" label={t('form.parent')}>
-          <Select
+        <Form.Item name="parentPath" label={t('form.parent')}>
+          <Cascader
             allowClear
-            labelInValue
-            fieldNames={{ label: 'name', value: 'code' }}
+            changeOnSelect
+            showSearch
+            fieldNames={{ label: 'name', value: 'code', children: 'children' }}
             options={permissions}
             loading={loading}
             disabled={loading}

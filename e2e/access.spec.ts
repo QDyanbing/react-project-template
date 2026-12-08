@@ -33,6 +33,9 @@ test.describe('菜单、按钮和路由权限', () => {
     await expect(row.getByRole('button', { name: '编辑' })).toBeDisabled();
     await expect(row.getByRole('button', { name: '删除' })).toBeDisabled();
 
+    await page.goto('/users');
+    await expect(page).toHaveURL('/403');
+
     await page.goto('/roles/create');
     await expect(page).toHaveURL('/403');
 
@@ -57,6 +60,9 @@ test.describe('菜单、按钮和路由权限', () => {
 
     await page.goto('/users');
     await expect(page.getByRole('menuitem', { name: '角色管理' })).toHaveCount(0);
+    await expect(page.getByRole('menuitem', { name: '部门管理' })).toHaveCount(0);
+    await expect(page.getByRole('tree')).toBeVisible();
+    await expect(page.getByRole('button', { name: '新增一级部门' })).toBeDisabled();
     await expect(page.getByRole('menuitem', { name: '用户管理' })).toBeVisible();
     await expect(page.getByRole('button', { name: '新增用户' })).toBeDisabled();
 

@@ -6,6 +6,7 @@ export default {
     name: 'Name',
     email: 'Email',
     phone: 'Phone',
+    department: 'Department',
     roles: 'Roles',
     status: 'Status',
     gmtCreate: 'Created at',

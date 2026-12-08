@@ -1,4 +1,5 @@
 import { test as teardown } from '@playwright/test';
+import { clearDepartments } from './department/data';
 import { clearSessions, getSessions } from './helpers/session';
 import { clearRoles } from './role/data';
 import { clearUsers } from './user/data';
@@ -13,6 +14,12 @@ teardown('清理测试数据和认证会话', async ({ request }) => {
   if (token) {
     try {
       await clearUsers(request, token);
+    } catch (error) {
+      errors.push(error);
+    }
+
+    try {
+      await clearDepartments(request, token);
     } catch (error) {
       errors.push(error);
     }

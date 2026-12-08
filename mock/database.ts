@@ -218,11 +218,11 @@ const getUserDepartmentPath = (department: MockDepartment): API.Department[] => 
   return path;
 };
 
-export const getDepartmentTree = (parentUuid?: string): API.Department[] =>
+export const getDepartments = (parentUuid?: string): API.Department[] =>
   departments
     .filter((department) => department.parentUuid === parentUuid)
     .map((department) => {
-      const children = getDepartmentTree(department.uuid);
+      const children = getDepartments(department.uuid);
       return {
         ...getDepartmentData(department),
         children: children.length ? children : undefined,

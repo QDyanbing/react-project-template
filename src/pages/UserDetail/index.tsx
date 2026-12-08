@@ -1,5 +1,6 @@
 import Permission from '@/components/Permission';
 import useUrlState from '@/hooks/useUrlState';
+import { departmentFormat } from '@/utils/department';
 import { formatTime } from '@/utils/format';
 import { onHistoryBack, onHistoryChange } from '@/utils/history';
 import { ArrowLeftOutlined, EditOutlined } from '@ant-design/icons';
@@ -23,6 +24,11 @@ export default () => {
     { key: 'name', label: t('name'), children: data?.name },
     { key: 'email', label: t('email'), children: data?.email },
     { key: 'phone', label: t('phone'), children: data?.phone },
+    {
+      key: 'department',
+      label: t('department'),
+      children: departmentFormat(data?.department),
+    },
     {
       key: 'roles',
       label: t('roles'),

@@ -2,6 +2,23 @@ export default {
   language: 'zh-CN',
   namespace: 'user',
   resources: {
+    pagination: '用户分页',
+    department: {
+      title: '部门',
+      createRoot: '新增一级部门',
+      createChild: '新增子部门',
+      modify: '编辑部门',
+      delete: '删除部门',
+      more: '{{name}}的更多操作',
+      deleteConfirm: '确定删除“{{name}}”吗？',
+      name: '部门名称',
+      save: '保存',
+      cancel: '取消',
+      required: '请输入部门名称',
+      createSuccess: '部门创建成功',
+      modifySuccess: '部门修改成功',
+      deleteSuccess: '部门删除成功',
+    },
     search: {
       keyword: '请输入用户账号或姓名',
       status: '请选择账号状态',
@@ -9,6 +26,7 @@ export default {
     column: {
       account: '用户账号',
       name: '用户姓名',
+      department: '所属部门',
       roles: '角色',
       status: '状态',
       gmtCreate: '创建时间',

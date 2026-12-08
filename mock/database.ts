@@ -1,5 +1,6 @@
-export interface MockUser extends Omit<API.User, 'roles'> {
+export interface MockUser extends Omit<API.User, 'department' | 'roles'> {
   password: string;
+  departmentUuid: string;
   roleUuids: string[];
 }
 
@@ -76,6 +77,27 @@ const initialRoles: MockRole[] = [
   },
 ];
 
+interface MockDepartment extends API.DepartmentSetParams {
+  uuid: string;
+}
+
+const initialDepartments: MockDepartment[] = [
+  {
+    uuid: '20000000-0000-4000-8000-000000000004',
+    name: '总部',
+  },
+  {
+    uuid: '20000000-0000-4000-8000-000000000001',
+    name: '管理部',
+    parentUuid: '20000000-0000-4000-8000-000000000004',
+  },
+  {
+    uuid: '20000000-0000-4000-8000-000000000002',
+    name: '运营部',
+    parentUuid: '20000000-0000-4000-8000-000000000004',
+  },
+];
+
 const initialUsers: MockUser[] = [
   {
     userId: '0101000000000000000130',
@@ -84,6 +106,7 @@ const initialUsers: MockUser[] = [
     name: '管理员',
     email: 'admin@example.com',
     phone: '13800000000',
+    departmentUuid: '20000000-0000-4000-8000-000000000001',
     roleUuids: ['10000000-0000-4000-8000-000000000001'],
     status: 'enabled',
     gmtCreate: '2026-01-01 09:00:00',
@@ -94,6 +117,7 @@ const initialUsers: MockUser[] = [
     password: '123456',
     name: '运营人员',
     email: 'operator@example.com',
+    departmentUuid: '20000000-0000-4000-8000-000000000002',
     roleUuids: ['10000000-0000-4000-8000-000000000002'],
     status: 'enabled',
     gmtCreate: '2026-01-02 09:00:00',
@@ -103,6 +127,7 @@ const initialUsers: MockUser[] = [
     account: 'viewer',
     password: '123456',
     name: '只读人员',
+    departmentUuid: '20000000-0000-4000-8000-000000000002',
     roleUuids: ['10000000-0000-4000-8000-000000000003'],
     status: 'disabled',
     gmtCreate: '2026-01-03 09:00:00',
@@ -112,13 +137,32 @@ const initialUsers: MockUser[] = [
 const initialDatabase = {
   permissions: initialPermissions,
   roles: initialRoles,
+  departments: initialDepartments,
   users: initialUsers,
   tokens: new Map<string, string>(),
 };
 
 // 热更新后的路由与正在处理的请求共用同一份会话和用户数据。
 const hotData: { database?: typeof initialDatabase } = import.meta.hot?.data ?? {};
-export const { permissions, roles, users, tokens } = (hotData.database ??= initialDatabase);
+const database = (hotData.database ??= initialDatabase);
+const unassignedDepartment: MockDepartment = {
+  uuid: '20000000-0000-4000-8000-000000000003',
+  name: '待分配部门',
+};
+
+// 正在运行的 Mock 服务首次加载部门模块时，保留原有用户、角色和会话。
+if (!database.departments) {
+  database.departments = initialDepartments.slice();
+  for (const user of database.users) {
+    const seed = initialUsers.find(({ userId }) => userId === user.userId);
+    user.departmentUuid = seed?.departmentUuid ?? unassignedDepartment.uuid;
+  }
+  if (database.users.some(({ departmentUuid }) => departmentUuid === unassignedDepartment.uuid)) {
+    database.departments.push(unassignedDepartment);
+  }
+}
+
+export const { permissions, roles, departments, users, tokens } = database;
 
 // 角色内的权限保留层级和日期，避免从角色再次展开操作人的角色。
 const getRolePermissionData = ({
@@ -160,16 +204,80 @@ export const getRoleData = (role: MockRole): API.Role => ({
   gmtCreate: role.gmtCreate,
 });
 
-export const getUserData = (user: MockUser): API.User => ({
-  userId: user.userId,
-  account: user.account,
-  name: user.name,
-  email: user.email,
-  phone: user.phone,
-  roles: roles.filter(({ uuid }) => user.roleUuids.includes(uuid)).map(getRoleData),
-  status: user.status,
-  gmtCreate: user.gmtCreate,
-});
+const getDepartmentData = ({ uuid, name }: API.Department): API.Department => ({ uuid, name });
+
+const getUserDepartmentPath = (department: MockDepartment): API.Department[] => {
+  const path = [getDepartmentData(department)];
+  let parentUuid = department.parentUuid;
+  while (parentUuid) {
+    const parent = departments.find(({ uuid }) => uuid === parentUuid);
+    if (!parent) throw new Error('上级部门不存在');
+    path.unshift(getDepartmentData(parent));
+    parentUuid = parent.parentUuid;
+  }
+  return path;
+};
+
+export const getDepartmentTree = (parentUuid?: string): API.Department[] =>
+  departments
+    .filter((department) => department.parentUuid === parentUuid)
+    .map((department) => {
+      const children = getDepartmentTree(department.uuid);
+      return {
+        ...getDepartmentData(department),
+        children: children.length ? children : undefined,
+      };
+    });
+
+export const getDepartmentUuids = (uuid: string): string[] => [
+  uuid,
+  ...departments
+    .filter((department) => department.parentUuid === uuid)
+    .flatMap((department) => getDepartmentUuids(department.uuid)),
+];
+
+// 用户表可能已迁移过，权限里保存的旧操作人快照仍需独立补齐。
+for (const { creator, modifier } of permissions) {
+  for (const operator of [creator, modifier]) {
+    if (!operator || typeof operator !== 'object') continue;
+    const snapshot: {
+      department?: API.Department | API.Department[];
+      departments?: API.Department[];
+      departmentPath?: API.Department[];
+    } = operator;
+    const previous = snapshot.department;
+    if (Array.isArray(previous)) continue;
+    const path = snapshot.departments ?? snapshot.departmentPath;
+    if (path) {
+      operator.department = path;
+    } else {
+      const user = users.find(({ userId }) => userId === operator.userId);
+      const department = departments.find(
+        ({ uuid }) => uuid === (previous?.uuid ?? user?.departmentUuid),
+      );
+      operator.department = getUserDepartmentPath(department ?? previous ?? unassignedDepartment);
+    }
+    delete snapshot.departments;
+    delete snapshot.departmentPath;
+  }
+}
+
+export const getUserData = (user: MockUser): API.User => {
+  const department = departments.find(({ uuid }) => uuid === user.departmentUuid);
+  if (!department) throw new Error('用户所属部门不存在');
+
+  return {
+    userId: user.userId,
+    account: user.account,
+    name: user.name,
+    email: user.email,
+    phone: user.phone,
+    department: getUserDepartmentPath(department),
+    roles: roles.filter(({ uuid }) => user.roleUuids.includes(uuid)).map(getRoleData),
+    status: user.status,
+    gmtCreate: user.gmtCreate,
+  };
+};
 
 export const getAccountData = (user: MockUser): API.Account => {
   const data = getUserData(user);
@@ -182,6 +290,7 @@ export const getAccountData = (user: MockUser): API.Account => {
     name: data.name,
     email: data.email,
     phone: data.phone,
+    department: data.department,
     roles: data.roles,
     permissions: permissions.filter(({ code }) => permissionCodes.has(code)).map(getPermissionData),
   };

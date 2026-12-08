@@ -41,7 +41,9 @@ export default [
       if (!authorization.authorized) return authorization.response;
       await delay(300);
 
-      Object.assign(authorization.user, body);
+      authorization.user.name = body.name;
+      if ('email' in body) authorization.user.email = body.email;
+      if ('phone' in body) authorization.user.phone = body.phone;
 
       return createSuccess(true);
     },

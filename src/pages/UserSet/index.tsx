@@ -1,24 +1,27 @@
 import PasswordView from '@/components/PasswordView';
 import useUrlState from '@/hooks/useUrlState';
 import { onHistoryBack } from '@/utils/history';
-import { Button, Flex, Form, Input, Select, Spin } from 'antd';
+import { Button, Cascader, Flex, Form, Input, Select, Spin } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import useCreate from './hooks/useCreate';
 import useModify from './hooks/useModify';
 import styles from './index.module.less';
+import useDepartmentOptions from './models/useDepartmentOptions';
 import useDetail from './models/useDetail';
 import usePage from './models/usePage';
 import usePassword from './models/usePassword';
 import useRoleOptions from './models/useRoleOptions';
 
-interface FormValues extends Omit<API.UserSetParams, 'roleUuids'> {
+interface FormValues extends Omit<API.UserSetParams, 'departmentUuid' | 'roleUuids'> {
+  department: string[];
   roles: { value: string; label: string }[];
 }
 
 export default () => {
   const { mount, unmount } = usePage();
   const { loading: detailLoading, data } = useDetail();
+  const { loading: departmentLoading, data: departments } = useDepartmentOptions();
   const { loading: roleLoading, data: roles } = useRoleOptions();
   const { password, onClose: onPasswordClose } = usePassword();
 
@@ -31,8 +34,12 @@ export default () => {
   const { t } = useTranslation('userSet');
 
   const onFinish = async (values: FormValues) => {
-    const { roles, ...fields } = values;
-    const params = { ...fields, roleUuids: roles.map(({ value }) => value) };
+    const { department, roles, ...fields } = values;
+    const params = {
+      ...fields,
+      departmentUuid: department[department.length - 1],
+      roleUuids: roles.map(({ value }) => value),
+    };
 
     if (userId) {
       await onModify(params);
@@ -62,6 +69,7 @@ export default () => {
         name,
         email,
         phone,
+        department: data.department.map(({ uuid }) => uuid),
         roles: roles.map(({ uuid, name }) => ({ value: uuid, label: name })),
       });
     } else {
@@ -71,7 +79,7 @@ export default () => {
 
   return (
     <Spin
-      spinning={detailLoading || roleLoading || createLoading || modifyLoading}
+      spinning={detailLoading || departmentLoading || roleLoading || createLoading || modifyLoading}
       classNames={{ root: styles.userSet, container: styles.container }}
     >
       <Form
@@ -102,6 +110,20 @@ export default () => {
           rules={[{ pattern: /^1[3-9]\d{9}$/, message: t('phoneInvalid') }]}
         >
           <Input placeholder={t('phonePlaceholder')} />
+        </Form.Item>
+        <Form.Item
+          name="department"
+          label={t('department')}
+          rules={[{ type: 'array', required: true, message: t('required') }]}
+        >
+          <Cascader
+            allowClear
+            changeOnSelect
+            showSearch
+            fieldNames={{ label: 'name', value: 'uuid', children: 'children' }}
+            options={departments}
+            placeholder={t('departmentPlaceholder')}
+          />
         </Form.Item>
         <Form.Item
           name="roles"

@@ -9,6 +9,8 @@ export default {
     phone: '手机号',
     phonePlaceholder: '请输入手机号',
     phoneInvalid: '请输入有效的手机号',
+    department: '所属部门',
+    departmentPlaceholder: '请选择所属部门',
     roles: '角色',
     rolesPlaceholder: '请选择角色',
     save: '保存',

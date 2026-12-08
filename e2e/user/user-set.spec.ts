@@ -1,3 +1,4 @@
+import { getDepartment } from '../department/data';
 import { expect, test } from '../fixtures';
 import { registerSession } from '../helpers/session';
 import { createRole } from '../role/data';
@@ -16,6 +17,9 @@ test.describe('用户新增', () => {
 
     await page.goto('/users/create');
     await roleResponsePromise;
+    await page.getByLabel('所属部门').click();
+    await page.getByRole('menu').getByTitle('总部', { exact: true }).click();
+    await page.getByRole('menuitemcheckbox', { name: '管理部', exact: true }).click();
     await page.getByLabel('角色').click();
     await page.getByText(roleName, { exact: true }).click();
 
@@ -69,9 +73,10 @@ test.describe('用户新增', () => {
     await expect(page.getByText(roleName, { exact: true })).toBeVisible();
   });
 
-  test('Case 3.3：新增用户并选择角色成功', async ({ page }) => {
+  test('Case 3.3：新增用户并绑定部门和角色', async ({ page }) => {
     const roleName = `用户新增角色-${Date.now()}`;
     const name = `新增用户-${Date.now()}`;
+    const department = await getDepartment(page, '管理部');
     const email = 'create-user@example.com';
     const phone = '13800000001';
     const role = await createRole(page, { name: roleName, permissionCodes: ['user:view'] });
@@ -80,6 +85,12 @@ test.describe('用户新增', () => {
     await page.goto('/users');
     await page.getByRole('button', { name: '新增用户' }).click();
     await expect(page).toHaveURL('/users/create');
+    await page.getByLabel('所属部门').click();
+    await expect(page.getByRole('menuitemcheckbox', { name: '管理部', exact: true })).toHaveCount(
+      0,
+    );
+    await page.getByRole('menu').getByTitle('总部', { exact: true }).click();
+    await page.getByRole('menuitemcheckbox', { name: '管理部', exact: true }).click();
     await page.getByLabel('用户姓名').fill(name);
     await page.getByLabel('邮箱').fill(email);
     await page.getByLabel('手机号').fill(phone);
@@ -103,6 +114,7 @@ test.describe('用户新增', () => {
       name,
       email,
       phone,
+      departmentUuid: department.uuid,
       roleUuids: [role.uuid],
     });
     await expect(page.getByText('密码信息', { exact: true })).toBeVisible();
@@ -116,6 +128,10 @@ test.describe('用户新增', () => {
 
     const user = await getUser(page, name);
 
+    expect(user.department).toEqual([
+      expect.objectContaining({ name: '总部' }),
+      { uuid: department.uuid, name: department.name },
+    ]);
     expect(user.roles).toEqual(
       expect.arrayContaining([expect.objectContaining({ uuid: role.uuid })]),
     );
@@ -128,6 +144,9 @@ test.describe('用户新增', () => {
 
     await registerUser(name);
     await page.goto('/users/create');
+    await page.getByLabel('所属部门').click();
+    await page.getByRole('menu').getByTitle('总部', { exact: true }).click();
+    await page.getByRole('menuitemcheckbox', { name: '管理部', exact: true }).click();
     await page.getByLabel('用户姓名').fill(name);
     await page.getByLabel('角色').click();
     await page.getByText(roleName, { exact: true }).click();
@@ -163,7 +182,7 @@ test.describe('用户新增', () => {
     await expect(page).toHaveURL('/users');
   });
 
-  test('Case 3.10：邮箱、手机号或角色无效时阻止提交', async ({ page }) => {
+  test('Case 3.10：邮箱、手机号、部门或角色无效时阻止提交', async ({ page }) => {
     await page.goto('/users/create');
     await page.getByLabel('用户姓名').fill(`表单校验用户-${Date.now()}`);
     await page.getByLabel('邮箱').fill('invalid-email');
@@ -180,7 +199,7 @@ test.describe('用户新增', () => {
 
     await expect(page.getByText('请输入有效的邮箱地址')).toBeVisible();
     await expect(page.getByText('请输入有效的手机号')).toBeVisible();
-    await expect(page.getByText('此项为必填项')).toBeVisible();
+    await expect(page.getByText('此项为必填项')).toHaveCount(2);
     await expect(page).toHaveURL('/users/create');
     expect(await createRequestResultPromise).toHaveProperty('name', 'TimeoutError');
   });
@@ -190,6 +209,7 @@ test.describe('用户新增', () => {
     const otherRoleName = `用户修改追加角色-${Date.now()}`;
     const name = `待修改用户-${Date.now()}`;
     const modifiedName = `${name}-已修改`;
+    const otherDepartment = await getDepartment(page, '运营部');
     const modifiedEmail = 'modified-user@example.com';
     const modifiedPhone = '13900000002';
     const role = await createRole(page, { name: roleName, permissionCodes: [] });
@@ -207,6 +227,9 @@ test.describe('用户新增', () => {
     await expect(page.getByLabel('邮箱')).toHaveValue('before-modify@example.com');
     await expect(page.getByLabel('手机号')).toHaveValue('13800000004');
     await expect(page.getByText(roleName, { exact: true })).toBeVisible();
+    await expect(page.getByText('总部 / 管理部', { exact: true })).toBeVisible();
+    await page.getByLabel('所属部门').click();
+    await page.getByRole('menuitemcheckbox', { name: otherDepartment.name, exact: true }).click();
     await page.getByLabel('用户姓名').fill(modifiedName);
     await page.getByLabel('邮箱').fill(modifiedEmail);
     await page.getByLabel('手机号').fill(modifiedPhone);
@@ -232,6 +255,7 @@ test.describe('用户新增', () => {
       name: modifiedName,
       email: modifiedEmail,
       phone: modifiedPhone,
+      departmentUuid: otherDepartment.uuid,
       roleUuids: [role.uuid, otherRole.uuid],
     });
     await expect(page.getByText('用户修改成功')).toBeVisible();
@@ -245,6 +269,10 @@ test.describe('用户新增', () => {
         name: modifiedName,
         email: modifiedEmail,
         phone: modifiedPhone,
+        department: [
+          expect.objectContaining({ name: '总部' }),
+          { uuid: otherDepartment.uuid, name: otherDepartment.name },
+        ],
         roles: expect.arrayContaining([
           expect.objectContaining({ uuid: role.uuid }),
           expect.objectContaining({ uuid: otherRole.uuid }),

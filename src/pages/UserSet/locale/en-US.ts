@@ -9,6 +9,8 @@ export default {
     phone: 'Phone',
     phonePlaceholder: 'Enter phone',
     phoneInvalid: 'Enter a valid phone number',
+    department: 'Department',
+    departmentPlaceholder: 'Select a department',
     roles: 'Roles',
     rolesPlaceholder: 'Select roles',
     save: 'Save',

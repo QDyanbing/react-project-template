@@ -40,6 +40,9 @@ test.describe('用户详情', () => {
 
     expect(response.ok()).toBeTruthy();
     expect(result.success).toBeTruthy();
+    expect(result.data.department).toEqual(user.department);
+    expect(result.data.department.map(({ name }) => name)).toEqual(['总部', '管理部']);
+    await expect(page.getByText('总部 / 管理部', { exact: true })).toBeVisible();
     expect(result.data.roles).toEqual([{ ...role, userCount: 1 }]);
     await expect(page).toHaveURL(`/users/detail?userId=${user.userId}`);
     await expect(page.getByText(user.account, { exact: true })).toBeVisible();

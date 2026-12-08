@@ -1,4 +1,5 @@
 import { errors } from '@playwright/test';
+import { createDepartment, registerDepartment } from '../department/data';
 import { expect, test } from '../fixtures';
 import { loginSession } from '../helpers/session';
 import { createRole } from '../role/data';
@@ -13,6 +14,7 @@ test.describe('个人中心', () => {
     await expect(page.getByText('admin', { exact: true })).toBeVisible();
     await expect(page.getByText('admin@example.com', { exact: true })).toBeVisible();
     await expect(page.getByText('13800000000', { exact: true })).toBeVisible();
+    await expect(page.getByText('总部 / 管理部', { exact: true })).toBeVisible();
     await expect(page.getByText('超级管理员', { exact: true })).toBeVisible();
     await expect(page.getByText('查看权限 (permission:view)', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '修改账号信息' })).toBeVisible();
@@ -95,5 +97,59 @@ test.describe('个人中心', () => {
     await expect(page.getByRole('rowgroup').getByText(modifiedName, { exact: true })).toBeVisible();
     await expect(page.getByText(modifiedEmail, { exact: true })).toBeVisible();
     await expect(page.getByText(modifiedPhone, { exact: true })).toBeVisible();
+  });
+
+  test('本人换部门或部门更名后，刷新个人中心显示最新部门名称', async ({ page }) => {
+    const name = `资料联动用户-${Date.now()}`;
+    const department = await createDepartment(page, { name: `资料联动部门-${Date.now()}` });
+    const modifiedName = `${department.name}-已更名`;
+    await registerDepartment(modifiedName);
+    const role = await createRole(page, {
+      name: `资料联动角色-${Date.now()}`,
+      permissionCodes: ['user:view', 'user:modify'],
+    });
+    const { user, password } = await createUser(page, { name, roleUuids: [role.uuid] });
+    await loginSession(page, { account: user.account, password });
+
+    await expect(page).toHaveURL('/403');
+    await page.getByRole('menuitem', { name: '用户管理' }).click();
+    const userSearch = page.getByPlaceholder('请输入用户账号或姓名');
+    await userSearch.fill(name);
+    await userSearch.press('Enter');
+    await page
+      .getByRole('row')
+      .filter({ hasText: user.account })
+      .getByRole('button', { name: '编辑' })
+      .click();
+    await expect(page.getByLabel('用户姓名')).toHaveValue(name);
+    await page.getByLabel('所属部门').fill(department.name);
+    await page.getByText(department.name, { exact: true }).click();
+    await page.getByRole('button', { name: /保\s*存/ }).click();
+    await expect(page.getByText('用户修改成功')).toBeVisible();
+    const accountMenu = page.locator('header').getByRole('button', { name });
+    await accountMenu.click();
+    await page.getByRole('menuitem', { name: '个人中心' }).click();
+    await expect(page).toHaveURL('/profile');
+    await page.reload();
+    await expect(
+      page.getByRole('rowgroup').getByText(department.name, { exact: true }),
+    ).toBeVisible();
+
+    await page.getByRole('menuitem', { name: '用户管理' }).click();
+    const tree = page.getByRole('complementary', { name: '部门' });
+    const node = tree
+      .getByRole('treeitem')
+      .filter({ has: page.getByText(department.name, { exact: true }) });
+    await node.getByText(department.name, { exact: true }).hover();
+    await node.getByRole('button', { name: /更多操作/ }).hover();
+    await page.getByRole('menuitem', { name: '编辑部门' }).click();
+    await page.getByLabel('部门名称').fill(modifiedName);
+    await page.getByRole('button', { name: /保\s*存/ }).click();
+    await expect(page.getByText('部门修改成功')).toBeVisible();
+    await accountMenu.click();
+    await page.getByRole('menuitem', { name: '个人中心' }).click();
+    await expect(page).toHaveURL('/profile');
+    await page.reload();
+    await expect(page.getByRole('rowgroup').getByText(modifiedName, { exact: true })).toBeVisible();
   });
 });

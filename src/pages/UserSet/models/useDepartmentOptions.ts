@@ -18,7 +18,6 @@ export default create<Store>((set) => {
       set({ loading: true });
       const result = await getDepartment();
       if (!result || !usePage.getState().ready) return;
-
       set({ data: result.data });
     } finally {
       if (usePage.getState().ready) set({ loading: false });
@@ -33,5 +32,8 @@ export default create<Store>((set) => {
     }
   });
 
-  return { loading, data };
+  return {
+    loading,
+    data,
+  };
 });

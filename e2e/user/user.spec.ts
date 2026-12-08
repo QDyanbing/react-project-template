@@ -179,7 +179,7 @@ test.describe('用户管理', () => {
       );
     });
 
-    await page.getByTitle('2').click();
+    await page.getByLabel('用户分页').getByTitle('2', { exact: true }).click();
     await pageResponsePromise;
 
     const statusResponsePromise = page.waitForResponse((response) => {
@@ -322,7 +322,7 @@ test.describe('用户管理', () => {
     await expect(getPaginationTotal(page, 11)).toBeVisible();
     await expect(page.locator('tbody').getByRole('row')).toHaveCount(10);
 
-    await page.getByTitle('2').click();
+    await page.getByLabel('用户分页').getByTitle('2', { exact: true }).click();
 
     await expect(page.locator('tbody').getByRole('row')).toHaveCount(1);
     await expect(page.getByRole('row').filter({ hasText: names[0] })).toBeVisible();

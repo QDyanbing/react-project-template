@@ -8,6 +8,7 @@ export default {
     name: 'Name',
     email: 'Email',
     phone: 'Phone',
+    department: 'Department',
     roles: 'Roles',
     permissions: 'Permissions',
   },

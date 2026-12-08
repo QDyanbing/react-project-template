@@ -1,0 +1,19 @@
+.department {
+  flex: 0 0 auto;
+  width: min(var(--user-department-width), 32%);
+  padding-inline: var(--ant-padding);
+  overflow: auto;
+  border-inline-end: var(--ant-line-width) var(--ant-line-type) var(--ant-color-border-secondary);
+
+  .node {
+    min-width: var(--ant-control-height);
+
+    .actions {
+      flex: none;
+    }
+
+    &:not(:hover) .actions {
+      visibility: hidden;
+    }
+  }
+}

@@ -9,7 +9,7 @@
 - TanStack Router 手动路由配置、懒加载、403、404 和 500 页面。
 - Zustand 查询状态、ahooks 操作请求和原生 Fetch 请求封装。
 - 登录、退出、登录失效处理和基于角色的菜单、路由、按钮权限。
-- 用户管理、角色管理、个人中心、资料修改和密码修改。
+- 用户管理（左侧维护部门树，右侧查看所选部门及其子部门的用户）、角色管理、个人中心、资料修改和密码修改。
 - 中文、英文切换以及语言和侧边菜单状态持久化。
 - Vite 服务端 Mock、Vitest 单元测试和 Playwright 浏览器功能测试。
 - Prettier、ESLint、Stylelint、Git Hooks、Dependabot 和 GitHub Actions CI。

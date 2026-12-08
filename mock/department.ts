@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import type { MockContext, MockRoute } from '../plugins/mock';
-import { departments, getDepartmentTree, getDepartmentUuids, users } from './database';
+import { departments, getDepartments, getDepartmentUuids, users } from './database';
 import { authorize, createError, createSuccess } from './utils';
 
 const createNotFound = () => createError('部门不存在', 404);
@@ -60,7 +60,7 @@ export default [
       const error = validateParent(body.parentUuid, department.uuid);
       if (error) return error;
 
-      department.parentUuid = body.parentUuid;
+      if (body.parentUuid !== undefined) department.parentUuid = body.parentUuid;
       department.name = body.name.trim();
 
       return createSuccess(true);
@@ -96,7 +96,7 @@ export default [
       if (!authorization.authorized) return authorization.response;
       await delay(200);
 
-      return createSuccess(getDepartmentTree());
+      return createSuccess(getDepartments());
     },
   },
 ] satisfies MockRoute[];

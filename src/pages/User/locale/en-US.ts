@@ -2,6 +2,23 @@ export default {
   language: 'en-US',
   namespace: 'user',
   resources: {
+    pagination: 'User pagination',
+    department: {
+      title: 'Departments',
+      createRoot: 'Create top-level department',
+      createChild: 'Create subdepartment',
+      modify: 'Edit department',
+      delete: 'Delete department',
+      more: 'More actions for {{name}}',
+      deleteConfirm: 'Delete “{{name}}”?',
+      name: 'Department name',
+      save: 'Save',
+      cancel: 'Cancel',
+      required: 'Enter a department name',
+      createSuccess: 'Department created',
+      modifySuccess: 'Department updated',
+      deleteSuccess: 'Department deleted',
+    },
     search: {
       keyword: 'Enter account or name',
       status: 'Select account status',
@@ -9,6 +26,7 @@ export default {
     column: {
       account: 'Account',
       name: 'Name',
+      department: 'Department',
       roles: 'Roles',
       status: 'Status',
       gmtCreate: 'Created at',

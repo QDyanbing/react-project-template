@@ -4,11 +4,15 @@
 
   .container {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     height: 100%;
     gap: var(--ant-margin);
     padding-block: var(--ant-padding);
     overflow: hidden;
+
+    .users {
+      min-width: 0;
+    }
 
     .body {
       flex: 1;

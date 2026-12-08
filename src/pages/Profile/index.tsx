@@ -1,4 +1,5 @@
 import useCurrentUser from '@/models/useCurrentUser';
+import { departmentFormat } from '@/utils/department';
 import { onHistoryChange } from '@/utils/history';
 import { EditOutlined } from '@ant-design/icons';
 import { Button, Descriptions, Space, Spin, Tag } from 'antd';
@@ -15,6 +16,11 @@ export default () => {
     { key: 'name', label: t('name'), children: data?.name },
     { key: 'email', label: t('email'), children: data?.email },
     { key: 'phone', label: t('phone'), children: data?.phone },
+    {
+      key: 'department',
+      label: t('department'),
+      children: departmentFormat(data?.department),
+    },
     {
       key: 'roles',
       label: t('roles'),

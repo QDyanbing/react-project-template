@@ -20,10 +20,7 @@ const getDepartmentNames = async () => {
   }
 };
 
-const readDepartmentTree = async (
-  request: APIRequestContext,
-  headers: { Authorization: string },
-) => {
+const readDepartments = async (request: APIRequestContext, headers: { Authorization: string }) => {
   const response = await request.get('/api/department', { headers });
   const result: API.Result<API.Department[]> = await response.json();
   if (!response.ok() || !result.success) throw new Error('查询测试部门失败');
@@ -31,14 +28,14 @@ const readDepartmentTree = async (
   return result.data;
 };
 
-export const getDepartmentTree = async (page: Page) =>
-  readDepartmentTree(page.request, await getAuthorization(page));
+export const getDepartments = async (page: Page) =>
+  readDepartments(page.request, await getAuthorization(page));
 
 const flattenDepartments = (nodes: API.Department[]): API.Department[] =>
   nodes.flatMap((node) => [...flattenDepartments(node.children ?? []), node]);
 
 export const getDepartment = async (page: Page, name: string) => {
-  const tree = await getDepartmentTree(page);
+  const tree = await getDepartments(page);
   const department = flattenDepartments(tree).find((node) => node.name === name);
 
   if (!department) throw new Error(`未找到测试部门：${name}`);
@@ -64,7 +61,7 @@ export const clearDepartments = async (request: APIRequestContext, token: string
   const names = new Set(await getDepartmentNames());
   if (!names.size) return;
   const headers = { Authorization: `Bearer ${token}` };
-  const tree = await readDepartmentTree(request, headers);
+  const tree = await readDepartments(request, headers);
 
   for (const department of flattenDepartments(tree)) {
     if (!names.has(department.name)) continue;

@@ -60,7 +60,7 @@ describe('统一请求', () => {
       pageNum: 2,
     });
 
-    expect(result?.data).toEqual(['item']);
+    expect(result.data).toEqual(['item']);
     expect(fetchMock).toHaveBeenCalledOnce();
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -116,7 +116,7 @@ describe('统一请求', () => {
   });
 
   test('PUT 和 DELETE 使用对应 HTTP 方法', async () => {
-    fetchMock.mockResolvedValue(response({ success: true, data: true }));
+    fetchMock.mockImplementation(() => Promise.resolve(response({ success: true, data: true })));
 
     await Request.put('/api/test/resource-id', { name: '修改后的数据' });
     await Request.delete('/api/test/resource-id');
@@ -133,6 +133,14 @@ describe('统一请求', () => {
     );
   });
 
+  test('文件下载以统一成功结构返回二进制数据', async () => {
+    fetchMock.mockResolvedValue(new Response(new Uint8Array([0, 255])));
+
+    const { success, data } = await Request.postBlob('/api/file/download', { uuid: 'file-1' });
+    expect(success).toBe(true);
+    expect(new Uint8Array(await data.arrayBuffer())).toEqual(new Uint8Array([0, 255]));
+  });
+
   test('HTTP 401 按响应地址跳转登录页', async () => {
     fetchMock.mockResolvedValue(
       response(
@@ -144,9 +152,8 @@ describe('统一请求', () => {
       ),
     );
 
-    const result = await Request.get('/api/test');
+    await expect(Request.get('/api/test')).rejects.toMatchObject({ status: 401 });
 
-    expect(result).toBeUndefined();
     expect(mocks.deleteToken).toHaveBeenCalledOnce();
     expect(mocks.onHistoryReplace).toHaveBeenCalledWith('/login?redirect=%2Froles');
     expect(mocks.emitMessage).not.toHaveBeenCalled();
@@ -164,7 +171,7 @@ describe('统一请求', () => {
       ),
     );
 
-    await Request.get('/api/test');
+    await expect(Request.get('/api/test')).rejects.toBeInstanceOf(RequestError);
 
     expect(mocks.onHistoryReplace).not.toHaveBeenCalled();
     expect(mocks.emitMessage).toHaveBeenCalledWith('error', '登录状态失效');
@@ -173,7 +180,7 @@ describe('统一请求', () => {
   test('HTTP 401 没有返回跳转地址时携带当前页面跳转登录', async () => {
     fetchMock.mockResolvedValue(response({ errorMessage: '登录状态失效' }, 401));
 
-    await Request.get('/api/test');
+    await expect(Request.get('/api/test')).rejects.toBeInstanceOf(RequestError);
 
     expect(mocks.deleteToken).toHaveBeenCalledOnce();
     expect(mocks.onHistoryReplace).toHaveBeenCalledWith('/login?redirect=%2Froles%3Fpage%3D1');
@@ -191,7 +198,9 @@ describe('统一请求', () => {
       ),
     );
 
-    await Request.post('/api/login', { account: 'admin', password: 'error' });
+    await expect(
+      Request.post('/api/login', { account: 'admin', password: 'error' }),
+    ).rejects.toMatchObject({ status: 401 });
 
     expect(mocks.deleteToken).toHaveBeenCalledOnce();
     expect(mocks.onHistoryReplace).not.toHaveBeenCalled();
@@ -206,7 +215,7 @@ describe('统一请求', () => {
   ] as const)('HTTP %s 使用统一状态提示', async (status, level, message) => {
     fetchMock.mockResolvedValue(response({}, status));
 
-    await Request.get('/api/test');
+    await expect(Request.get('/api/test')).rejects.toBeInstanceOf(RequestError);
 
     expect(mocks.emitMessage).toHaveBeenCalledWith(level, message);
   });
@@ -214,7 +223,7 @@ describe('统一请求', () => {
   test('HTTP 错误优先使用后端 Message', async () => {
     fetchMock.mockResolvedValue(response({ message: '后端错误' }, 400));
 
-    await Request.get('/api/test');
+    await expect(Request.get('/api/test')).rejects.toBeInstanceOf(RequestError);
 
     expect(mocks.emitMessage).toHaveBeenCalledWith('error', '后端错误');
   });
@@ -224,7 +233,7 @@ describe('统一请求', () => {
       response({ success: false, errorCode: '302', data: '/login?redirect=%2Froles' }),
     );
 
-    await Request.get('/api/test');
+    await expect(Request.get('/api/test')).rejects.toBeInstanceOf(RequestError);
 
     expect(mocks.onHistoryReplace).toHaveBeenCalledWith('/login?redirect=%2Froles');
   });
@@ -235,9 +244,9 @@ describe('统一请求', () => {
       .mockResolvedValueOnce(response({ success: false }))
       .mockResolvedValueOnce(response({ success: false, errorCode: '404' }));
 
-    await Request.get('/api/test');
-    await Request.get('/api/test');
-    await Request.get('/api/test');
+    await expect(Request.get('/api/test')).rejects.toBeInstanceOf(RequestError);
+    await expect(Request.get('/api/test')).rejects.toBeInstanceOf(RequestError);
+    await expect(Request.get('/api/test')).rejects.toBeInstanceOf(RequestError);
 
     expect(mocks.emitMessage).toHaveBeenNthCalledWith(1, 'warning', 'request.unfinished');
     expect(mocks.emitMessage).toHaveBeenNthCalledWith(2, 'error', 'request.systemError');
@@ -251,8 +260,8 @@ describe('统一请求', () => {
         new Response('{', { headers: { 'Content-Type': 'application/json' } }),
       );
 
-    await Request.get('/api/test');
-    await Request.get('/api/test');
+    await expect(Request.get('/api/test')).rejects.toBeInstanceOf(RequestError);
+    await expect(Request.get('/api/test')).rejects.toBeInstanceOf(RequestError);
 
     expect(mocks.emitMessage).toHaveBeenNthCalledWith(1, 'error', 'request.invalidResponse');
     expect(mocks.emitMessage).toHaveBeenNthCalledWith(2, 'error', 'request.invalidResponse');
@@ -263,7 +272,7 @@ describe('统一请求', () => {
       new Response('{', { status: 500, headers: { 'Content-Type': 'application/json' } }),
     );
 
-    await Request.get('/api/test');
+    await expect(Request.get('/api/test')).rejects.toBeInstanceOf(RequestError);
 
     expect(mocks.emitMessage).toHaveBeenCalledWith('error', 'request.serverError');
   });
@@ -273,8 +282,8 @@ describe('统一请求', () => {
       .mockResolvedValueOnce(new Response(undefined, { status: 204 }))
       .mockResolvedValueOnce(new Response('plain text', { status: 200 }));
 
-    await Request.get('/api/test');
-    await Request.get('/api/test');
+    await expect(Request.get('/api/test')).rejects.toBeInstanceOf(RequestError);
+    await expect(Request.get('/api/test')).rejects.toBeInstanceOf(RequestError);
 
     expect(mocks.emitMessage).toHaveBeenNthCalledWith(1, 'error', 'request.invalidResponse');
     expect(mocks.emitMessage).toHaveBeenNthCalledWith(2, 'error', 'request.invalidResponse');
@@ -283,16 +292,16 @@ describe('统一请求', () => {
   test('网络错误由全局错误处理转换', async () => {
     fetchMock.mockRejectedValue(new TypeError('network failed'));
 
-    await Request.get('/api/test');
+    await expect(Request.get('/api/test')).rejects.toBeInstanceOf(RequestError);
 
     expect(mocks.emitMessage).toHaveBeenCalledWith('error', 'request.networkError');
   });
 
-  test('取消请求默认静默，关闭全局处理时向调用方抛出', async () => {
+  test('取消请求始终抛出原始异常且不提示', async () => {
     const error = new DOMException('aborted', 'AbortError');
     fetchMock.mockRejectedValue(error);
 
-    await expect(Request.get('/api/test')).resolves.toBeUndefined();
+    await expect(Request.get('/api/test')).rejects.toBe(error);
     await expect(Request.get('/api/test', undefined, { skipErrorHandler: true })).rejects.toBe(
       error,
     );

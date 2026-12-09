@@ -108,6 +108,8 @@ test.describe('用户管理部门树', () => {
     await page.getByRole('menuitem', { name: '删除部门' }).click();
     await page.getByRole('button', { name: /确\s*定/ }).click();
     await expect(page.getByText('请先移出该部门下的子部门')).toBeVisible();
+    const cancelDelete = page.getByRole('dialog').getByRole('button', { name: /取\s*消/ });
+    await cancelDelete.click();
     await tree.getByText(child.name, { exact: true }).click();
     await expect(getPaginationTotal(page, 1)).toBeVisible();
     await expect(page.getByRole('cell', { name: childUser.account })).toBeVisible();
@@ -119,6 +121,7 @@ test.describe('用户管理部门树', () => {
     await page.getByRole('menuitem', { name: '删除部门' }).click();
     await page.getByRole('button', { name: /确\s*定/ }).click();
     await expect(page.getByText('部门仍被用户使用，无法删除')).toBeVisible();
+    await cancelDelete.click();
     await page.getByRole('button', { name: '新增用户' }).click();
     await expect(page).toHaveURL('/users/create');
     await expect(page.getByText('请选择所属部门', { exact: true })).toBeVisible();

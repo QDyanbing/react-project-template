@@ -17,7 +17,7 @@ export default create<Store>((set) => {
     try {
       set({ loading: true });
       const result = await getOptions();
-      if (!result || !usePage.getState().ready) return;
+      if (!usePage.getState().ready) return;
 
       set({ data: result.data });
     } finally {

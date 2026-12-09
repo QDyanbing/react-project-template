@@ -55,12 +55,16 @@ async function getRequestBody(request: IncomingMessage) {
   }
   if (chunks.length === 0) return;
 
-  const body = Buffer.concat(chunks).toString();
-  if (request.headers['content-type']?.includes('application/json')) {
-    return JSON.parse(body) as unknown;
+  const body = Buffer.concat(chunks);
+  const contentType = request.headers['content-type'] ?? '';
+  if (contentType.startsWith('multipart/form-data')) {
+    return new Response(body, { headers: { 'Content-Type': contentType } }).formData();
+  }
+  if (contentType.includes('application/json')) {
+    return JSON.parse(body.toString()) as unknown;
   }
 
-  return body;
+  return body.toString();
 }
 
 async function getRoutes(server: ViteDevServer) {
@@ -146,6 +150,11 @@ export default function mockServer(): Plugin {
 
           if (result.body === undefined) {
             response.end();
+            return;
+          }
+
+          if (Buffer.isBuffer(result.body)) {
+            response.end(result.body);
             return;
           }
 

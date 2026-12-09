@@ -18,7 +18,7 @@ export default create<Store>((set) => {
     try {
       set({ loading: true });
       const result = await getDetail(userId);
-      if (!result || usePage.getState().userId !== userId) return;
+      if (usePage.getState().userId !== userId) return;
 
       set({ data: result.data });
     } finally {

@@ -20,7 +20,6 @@ export default create<Store>((set, get) => {
     try {
       set({ loading: true });
       const result = await getCurrent();
-      if (!result) return undefined;
 
       const { data } = result;
       if (!ready) return undefined;

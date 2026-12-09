@@ -215,12 +215,26 @@ function appendSearchParams(url: string, data: unknown) {
   return result;
 }
 
+function send<TData>(
+  method: string,
+  url: string,
+  data: TData,
+  options: RequestOptions | undefined,
+  responseType: 'blob',
+): Promise<API.SuccessResult<Blob>>;
+function send<TData, TResult>(
+  method: string,
+  url: string,
+  data?: TData,
+  options?: RequestOptions,
+): Promise<API.SuccessResult<TResult>>;
 async function send<TData, TResult>(
   method: string,
   url: string,
   data?: TData,
   options: RequestOptions = {},
-): Promise<API.SuccessResult<TResult> | undefined> {
+  responseType?: 'blob',
+): Promise<API.SuccessResult<TResult | Blob>> {
   const { skipErrorHandler = false, ...init } = options;
   const headers = new Headers(init.headers);
   const token = getToken();
@@ -228,17 +242,23 @@ async function send<TData, TResult>(
 
   if (method === 'GET') requestUrl = appendSearchParams(requestUrl, data);
 
-  if (!headers.has('Accept')) headers.set('Accept', 'application/json');
+  if (!headers.has('Accept')) {
+    headers.set('Accept', responseType === 'blob' ? '*/*' : 'application/json');
+  }
   if (token && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
   let body: BodyInit | undefined;
   if (method !== 'GET' && data !== undefined) {
-    if (!headers.has('Content-Type')) {
-      headers.set('Content-Type', 'application/json');
+    if (data instanceof FormData) {
+      body = data;
+    } else {
+      if (!headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json');
+      }
+      body = JSON.stringify(data);
     }
-    body = JSON.stringify(data);
   }
 
   try {
@@ -248,6 +268,12 @@ async function send<TData, TResult>(
       headers,
       method,
     });
+    if (responseType === 'blob' && response.ok && response.status !== 204) {
+      const isAttachment = /^attachment\b/i.test(response.headers.get('content-disposition') ?? '');
+      if (isAttachment || !response.headers.get('content-type')?.includes('json')) {
+        return { success: true, data: await response.blob() };
+      }
+    }
     let result: unknown;
 
     try {
@@ -267,16 +293,13 @@ async function send<TData, TResult>(
     const businessError = createBusinessError(result);
     if (businessError) throw businessError;
 
-    if (!isSuccessResult(result)) {
+    if (responseType === 'blob' || !isSuccessResult(result)) {
       throw new RequestError(i18n.t('request.invalidResponse', { ns: 'common' }), { data: result });
     }
 
     return result as API.SuccessResult<TResult>;
   } catch (error) {
-    if (isAbortError(error)) {
-      if (!skipErrorHandler) return undefined;
-      throw error;
-    }
+    if (isAbortError(error)) throw error;
 
     let requestError: RequestError;
     if (error instanceof RequestError) {
@@ -290,11 +313,7 @@ async function send<TData, TResult>(
       requestError = new RequestError(content, { cause: error });
     }
 
-    if (!skipErrorHandler) {
-      handleGlobalError(requestError);
-      return undefined;
-    }
-
+    if (!skipErrorHandler) handleGlobalError(requestError);
     throw requestError;
   }
 }
@@ -305,6 +324,9 @@ export default {
   },
   post<TData, TResult>(url: string, data?: TData, options?: RequestOptions) {
     return send<TData, TResult>('POST', url, data, options);
+  },
+  postBlob<TData>(url: string, data?: TData, options?: RequestOptions) {
+    return send('POST', url, data, options, 'blob');
   },
   put<TData, TResult>(url: string, data?: TData, options?: RequestOptions) {
     return send<TData, TResult>('PUT', url, data, options);

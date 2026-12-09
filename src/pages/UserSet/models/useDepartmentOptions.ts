@@ -17,7 +17,7 @@ export default create<Store>((set) => {
     try {
       set({ loading: true });
       const result = await getDepartment();
-      if (!result || !usePage.getState().ready) return;
+      if (!usePage.getState().ready) return;
       set({ data: result.data });
     } finally {
       if (usePage.getState().ready) set({ loading: false });
